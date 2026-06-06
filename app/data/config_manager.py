@@ -70,7 +70,6 @@ class ConfigManager:
                 self.save()
                 return
 
-        # Se não existir, adiciona
         self.profiles.append(new_profile)
         self.save()
 
@@ -80,3 +79,11 @@ class ConfigManager:
             if profile["executable_name"] == executable_name.lower():
                 return profile
         return None
+
+    def remove_profile(self, executable_name: str):
+        """Remove o perfil de um executável."""
+        self.profiles = [
+            p for p in self.profiles
+            if p["executable_name"] != executable_name.lower()
+        ]
+        self.save()

@@ -22,16 +22,13 @@ def elevate_privileges():
     """
     if not is_admin():
         print("[Segurança] Solicitando elevação de privilégios via UAC...")
-        # Recria o comando exato que o utilizador usou para abrir o programa
         script = os.path.abspath(sys.argv[0])
         params = " ".join([script] + sys.argv[1:])
 
-        # Chama a API do Windows para reiniciar com 'runas' (Modo Admin)
         ret = ctypes.windll.shell32.ShellExecuteW(
             None, "runas", sys.executable, params, None, 1
         )
 
-        # Se ret <= 32, houve um erro (ex: utilizador clicou em "Não" no UAC)
         if ret <= 32:
             print(
                 "[Segurança] Permissão negada pelo utilizador. O programa será encerrado."

@@ -1,12 +1,9 @@
-import ctypes  # <-- IMPORTAÇÃO ADICIONADA: Para verificar/solicitar permissões de Admin
+import ctypes
 import json
 import os
 import sys
 import threading
 import time
-
-import pythoncom
-import wmi
 
 try:
     from .os_interop import OSInterop
@@ -25,7 +22,6 @@ class WatchdogDaemon:
         self.running = False
         self.profiles = {}
 
-        # Define o caminho do banco de dados na pasta AppData do usuário (Padrão Windows)
         self.app_data_dir = os.path.join(os.getenv("APPDATA"), "CoreCommander")
         self.config_path = os.path.join(self.app_data_dir, "profiles.json")
 
@@ -38,21 +34,20 @@ class WatchdogDaemon:
             os.makedirs(self.app_data_dir)
 
         if not os.path.exists(self.config_path):
-            # Perfil padrão de demonstração para a banca (Otimizando o Bloco de Notas)
             default_config = {
                 "profiles": [
                     {
                         "executable_name": "notepad.exe",
                         "type": "BACKGROUND",
                         "priority_class": "BELOW_NORMAL",
-                        "allowed_cores": [0],  # Força a rodar apenas no núcleo 0
+                        "allowed_cores": [0],
                         "auto_apply": True,
                     },
                     {
                         "executable_name": "calc.exe",
                         "type": "VIP",
                         "priority_class": "HIGH",
-                        "allowed_cores": [1, 2, 3],  # Força a usar os melhores núcleos
+                        "allowed_cores": [1, 2, 3],
                         "auto_apply": True,
                     },
                 ]
@@ -69,7 +64,6 @@ class WatchdogDaemon:
 
             self.profiles = {}
             for profile in data.get("profiles", []):
-                # Usamos o nome do executável como chave (em minúsculas para não ter erro)
                 name_key = profile["executable_name"].lower()
                 self.profiles[name_key] = profile
 
@@ -83,7 +77,6 @@ class WatchdogDaemon:
             return
         self.running = True
 
-        # Thread Daemon morre junto com o programa principal
         threading.Thread(target=self._listener_loop, daemon=True).start()
         print("[Watchdog] Iniciado e a escutar eventos WMI em segundo plano...")
 
@@ -95,13 +88,14 @@ class WatchdogDaemon:
     def _listener_loop(self):
         """O Loop central que fica à espera que o Windows dispare o evento Win32_ProcessStartTrace"""
 
-        # CRÍTICO: Inicializa o subsistema COM do Windows para esta Thread específica.
+        import pythoncom  
+        import wmi        
+
         pythoncom.CoInitialize()
 
         try:
             c = wmi.WMI()
             try:
-                # O Windows vai bloquear aqui se o Python não estiver como Administrador
                 watcher = c.Win32_ProcessStartTrace.watch_for()
             except wmi.x_wmi as wmi_err:
                 if "Acesso negado" in str(wmi_err) or "-2147217405" in str(wmi_err):
@@ -115,18 +109,15 @@ class WatchdogDaemon:
 
             while self.running:
                 try:
-                    # O timeout_ms é essencial para que o loop destrave e verifique o self.running
                     event = watcher(timeout_ms=1000)
 
                     if event:
                         process_name = event.ProcessName.lower()
                         pid = int(event.ProcessID)
 
-                        # Verifica imediatamente se o programa aberto está na nossa "Lista VIP ou Background"
                         if process_name in self.profiles:
                             rule = self.profiles[process_name]
                             if rule.get("auto_apply", False):
-                                # Dispara a ação numa thread isolada para não atrasar a escuta do WMI
                                 threading.Thread(
                                     target=self._apply_rules,
                                     args=(process_name, pid, rule),
@@ -134,38 +125,30 @@ class WatchdogDaemon:
                                 ).start()
 
                 except wmi.x_wmi_timed_out:
-                    continue  # Ninguém abriu nenhum programa neste último segundo, continua a escutar
+                    continue
 
         except Exception as e:
             print(f"[Watchdog] Erro crítico no loop WMI: {e}")
         finally:
-            # Boa prática: Desinicializar o COM quando o loop (a thread) morrer
             pythoncom.CoUninitialize()
 
     def _apply_rules(self, process_name, pid, rule):
         """Aplica fisicamente as regras através da nossa classe OSInterop."""
-        # Atraso estratégico (0.5s): Muitas vezes o Windows dispara o evento WMI ANTES
-        # do processo estar 100% carregado na memória para aceitar mudanças de afinidade.
         time.sleep(0.5)
 
-        print(f"\n[Watchdog] 🎯 ALVO DETETADO: {process_name} (PID: {pid})")
+        print(f"\n[Watchdog] 🎯 ALVO DETECTADO: {process_name} (PID: {pid})")
 
-        # 1. Aplicar Afinidade (Cores)
         allowed_cores = rule.get("allowed_cores")
         if allowed_cores:
             status, msg = OSInterop.set_process_affinity(pid, allowed_cores)
             print(f"   ↳ Afinidade: {'[OK]' if status else '[ERRO]'} {msg}")
 
-        # 2. Aplicar Classe de Prioridade
         priority_class = rule.get("priority_class")
         if priority_class:
             status_prio, msg_prio = OSInterop.set_process_priority(pid, priority_class)
             print(f"   ↳ Prioridade: {'[OK]' if status_prio else '[ERRO]'} {msg_prio}")
 
 
-# ==========================================
-# FUNÇÃO DE ELEVAÇÃO DE PRIVILÉGIOS (UAC)
-# ==========================================
 def is_admin():
     """Verifica se o script atual tem direitos de Administrador."""
     try:
@@ -174,26 +157,17 @@ def is_admin():
         return False
 
 
-# ==========================================
-# BLOCO DE TESTE (Rodar apenas se executar este ficheiro diretamente)
-# ==========================================
 if __name__ == "__main__":
-    # 1. Verificar se somos Administradores antes de iniciar
     if not is_admin():
         print("[Sistema] Privilégios de Administrador não detetados.")
         print("[Sistema] A invocar o UAC do Windows para elevação de privilégios...")
 
-        # O truque mágico: Reinicia o próprio script, mas invocando a janela do UAC!
-        # sys.executable = caminho para o python.exe
-        # sys.argv = caminho para este script
         ctypes.windll.shell32.ShellExecuteW(
             None, "runas", sys.executable, " ".join(sys.argv), None, 1
         )
 
-        # Encerra o script atual sem permissão
         sys.exit()
 
-    # 2. Se chegámos aqui, é porque a janela atual JÁ tem permissões de Admin!
     daemon = WatchdogDaemon()
     daemon.start()
 
@@ -206,7 +180,6 @@ if __name__ == "__main__":
     print("4. Pressiona Ctrl+C no terminal para encerrar o teste.")
     print("=" * 60 + "\n")
 
-    # Mantém o script vivo para testarmos
     try:
         while True:
             time.sleep(1)
