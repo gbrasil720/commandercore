@@ -28,7 +28,6 @@ class ConfigManager:
             os.makedirs(self.app_data_dir)
 
         if not os.path.exists(self.config_path):
-            # Cria um ficheiro vazio padrão se for a primeira vez
             default_config = {"profiles": []}
             with open(self.config_path, "w", encoding="utf-8") as f:
                 json.dump(default_config, f, indent=4)
@@ -63,7 +62,6 @@ class ConfigManager:
             "auto_apply": auto_apply,
         }
 
-        # Procura se já existe e atualiza
         for i, profile in enumerate(self.profiles):
             if profile["executable_name"] == executable_name.lower():
                 self.profiles[i] = new_profile

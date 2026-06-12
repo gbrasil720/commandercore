@@ -9,8 +9,6 @@ class CPUTopology:
     """
 
     def __init__(self):
-        # logical=True conta as threads (Hyper-Threading / SMT)
-        # logical=False conta os núcleos físicos reais
         self.total_logical_cores = psutil.cpu_count(logical=True)
         self.total_physical_cores = psutil.cpu_count(logical=False)
 
@@ -19,23 +17,17 @@ class CPUTopology:
         Retorna uma lista com os índices dos 'piores' ou últimos núcleos.
         Ideal para jogar processos de background (Navegadores, Downloads, Discord).
         """
-        # Heurística: Processadores modernos (como Intel 12ª/13ª/14ª Gen) colocam os
-        # E-Cores (Efficiency) no final da topologia.
-        # Mesmo em CPUs normais (AMD Ryzen), isolar nos últimos núcleos afasta a carga
-        # do Núcleo 0 (Core 0), que é crítico para o Windows e para os Jogos.
 
         if self.total_logical_cores <= 2:
-            return [1]  # Máquina muito antiga/fraca: separa o último núcleo.
+            return [1]
 
         elif self.total_logical_cores <= 4:
-            return [3]  # Quad-core: Isola no último.
+            return [3]
 
         elif self.total_logical_cores <= 8:
-            return [6, 7]  # Octa-core: Isola nos dois últimos.
+            return [6, 7]
 
         else:
-            # Máquinas potentes (12, 16, 24, 32 threads):
-            # Reserva os últimos 25% da CPU estritamente para background.
             bg_count = max(2, self.total_logical_cores // 4)
             start_index = self.total_logical_cores - bg_count
             return list(range(start_index, self.total_logical_cores))
@@ -47,7 +39,6 @@ class CPUTopology:
         """
         bg_cores = self.get_background_cores()
 
-        # P-Cores são basicamente todos os núcleos que NÃO estão na lista de background
         perf_cores = [
             core for core in range(self.total_logical_cores) if core not in bg_cores
         ]
@@ -69,9 +60,6 @@ class CPUTopology:
         )
 
 
-# ==========================================
-# BLOCO DE TESTE (Rodar para descobrir os seus núcleos!)
-# ==========================================
 if __name__ == "__main__":
     topo = CPUTopology()
     print(topo.get_topology_report())

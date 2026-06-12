@@ -1,0 +1,38 @@
+Tempo (Segundos),FPS,Status da CPU,Carga Artificial
+1.1,1.6,Gargalo (Concorrência),1000
+2.1,59.1,Gargalo (Concorrência),4000
+3.1,44.8,Gargalo (Concorrência),4000
+4.1,128.5,Estável,8000
+5.1,144.4,Estável,8000
+6.1,124.4,Estável,8000
+7.1,127.6,Estável,8000
+8.1,129.5,Estável,8000
+9.1,41.1,Gargalo (Concorrência),8000
+10.1,50.3,Gargalo (Concorrência),8000
+11.1,115.4,Estável,8000
+12.1,134.3,Estável,8000
+13.1,141.5,Estável,8000
+14.2,14.0,Gargalo (Concorrência),8000
+15.2,11.8,Gargalo (Concorrência),8000
+16.2,12.9,Gargalo (Concorrência),8000
+17.3,13.8,Gargalo (Concorrência),8000
+18.3,182.5,Estável,8000
+19.3,175.6,Estável,8000
+20.3,176.4,Estável,8000
+21.3,128.2,Estável,8000
+22.3,147.3,Estável,8000
+23.3,173.4,Estável,8000
+24.3,187.1,Estável,8000
+25.3,177.8,Estável,8000
+26.3,177.9,Estável,8000
+27.3,158.1,Estável,8000
+28.3,174.8,Estável,8000
+29.3,155.5,Estável,8000
+30.3,177.4,Estável,8000
+31.3,171.3,Estável,8000
+32.3,181.8,Estável,8000
+33.3,152.8,Estável,8000
+34.3,161.1,Estável,8000
+35.3,143.2,Estável,8000
+36.3,146.2,Estável,8000
+37.3,164.9,Estável,8000

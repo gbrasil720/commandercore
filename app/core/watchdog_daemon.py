@@ -159,8 +159,8 @@ def is_admin():
 
 if __name__ == "__main__":
     if not is_admin():
-        print("[Sistema] Privilégios de Administrador não detetados.")
-        print("[Sistema] A invocar o UAC do Windows para elevação de privilégios...")
+        print("[Sistema] Privilégios de Administrador não detectados.")
+        print("[Sistema] Requisitando elevação de privilégios via UAC...")
 
         ctypes.windll.shell32.ShellExecuteW(
             None, "runas", sys.executable, " ".join(sys.argv), None, 1
@@ -174,10 +174,8 @@ if __name__ == "__main__":
     print("\n" + "=" * 60)
     print("TESTE DE AUTOMAÇÃO (WATCHDOG)")
     print("=" * 60)
-    print("1. O Watchdog está a rodar invisível.")
-    print("2. Abre um 'Bloco de Notas' (notepad.exe) manualmente no teu PC.")
-    print("3. O código deverá detetar instantaneamente e confiná-lo ao Core 0.")
-    print("4. Pressiona Ctrl+C no terminal para encerrar o teste.")
+    print("1. O Watchdog está rodando em segundo plano.")
+    print("2. Pressiona Ctrl+C no terminal para encerrar o Watchdog.")
     print("=" * 60 + "\n")
 
     try:

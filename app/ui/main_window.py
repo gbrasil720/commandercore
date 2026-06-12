@@ -213,9 +213,14 @@ class ProcessRow:
             self.frame.pack_forget()
             self._is_visible = False
 
-    def set_selected(self, selected: bool):
-        self._selected = selected
-        self.frame.configure(fg_color=C["selected"] if selected else C["surface"])
+    def set_selected(self, selected):
+        # O try/except e o winfo_exists() impedem o CustomTkinter de crashar 
+        # caso a linha esteja a ser atualizada/destruída naquele exato milissegundo.
+        try:
+            if self.frame.winfo_exists():
+                self.frame.configure(fg_color=C["selected"] if selected else C["surface"])
+        except Exception:
+            pass
 
     def update(self, proc: dict, rank: int, max_ram: float):
         self.name = proc["name"]
